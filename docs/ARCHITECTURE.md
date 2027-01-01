@@ -5,7 +5,7 @@ Use a pnpm workspace with two applications and three shared packages. Start with
 | Proposed location | Owns |
 |---|---|
 | `apps/web` | Next.js App Router, React, Tailwind CSS, Motion for React, installable PWA and player interactions. |
-| `apps/server` | Fastify HTTP endpoints, Socket.IO sessions, authorization, room coordination, persistence and provider access. |
+| `apps/server` | Fastify HTTP endpoints, Socket.IO sessions, authorization, serialized room updates, receipt storage and provider access. |
 | `packages/game` | Pure rule transitions, mode-specific validation, resolution and player-specific views. |
 | `packages/contracts` | Zod schemas and inferred TypeScript types for public commands, receipts, errors and player views. |
 | `packages/music` | Server-side provider interface, capability checks, adapters and synthetic catalog. |
@@ -16,30 +16,49 @@ These are proposed paths. No workspace exists yet. Keep persistence in the serve
 
 Web and server share wire contracts. Only the server imports the engine and music adapters at runtime. The server translates validated messages into engine inputs and checks outgoing views against the public schemas. The engine owns its types and consumes normalized track facts. No provider SDK or secret state crosses into the browser bundle.
 
+## Engine design · proposed
+
+The engine interface is the test surface. Given a match, an authenticated seat action or server timeout, explicit time and supplied random draws, return the next immutable match or a typed rejection. A separate projection function produces only what a given seat can see. Run the same projection for pushes and reconnects. Keep internal match types inaccessible to the web package.
+
+| Module inside packages/game | Decisions kept together |
+|---|---|
+| Match | Phase transitions, deadline comparisons, locked seats, exception resolution, cumulative scores and outcome. Use discriminated unions for phase data and exhaustive checks. |
+| Taste Duel | Single unrestricted hand, two-card ballot and prediction. |
+| Genre Wars | Fixed or roulette challenge and normalized eligibility. Reuse single-card mechanics. |
+| Set the Scene | Prompt draw and concept history. Reuse the ballot with a suitability question. |
+| Two Truths & a Track | Distinct triple, marker validation, concealed shuffle, guess ownership and deception points. |
+| Scoring | Pure preference and prediction calculation shared by three modes. Keep bluff scoring distinct. Aggregate completed results once, independently of mode. |
+| Player view | Explicit release rules for cards, ballots, guesses and history. Project from allowed fields instead of filtering a serialized match. |
+
+Keep mode functions together by rule. Start with an exhaustive switch on the mode and ordinary function calls. A base class, plugin registry or generic workflow interpreter would scatter the four sets of invariants. Keep a helper only when deleting it would duplicate a meaningful decision. The server supplies entropy in canonical seat order, stores resolved draws and wakes deadlines. No direct randomness, wall clock, database, React, provider SDK or Socket.IO inside the engine.
+
 ## One move from tap to receipt
 
 1. React shows a pending card and sends a command carrying a unique request ID, room, round, phase identifier and the player's choice. The server derives the actor from the verified session.
 2. Fastify or Socket.IO validates shape and size, checks membership and limits abuse. Resolve any required provider facts outside the room transaction. Recheck authorization and phase when applying the move.
-3. Serialize updates per room. A proposed PostgreSQL transaction locks the room row, checks for a previous receipt scoped to room, actor and request ID, and reads current state. A matching retry returns its authorized receipt. Reject ID reuse with different input.
-4. The engine checks eligibility and returns a new state or a domain error. Pass time and any random choices explicitly. Keep mode rules in small functions. Treat timeouts as server commands subject to the same phase checks.
-5. Commit state, monotonic revision and receipt together. Emit only after commit. A simultaneous valid vote by another player should survive an unrelated revision change in the same phase.
-6. Send each recipient a fresh allowed view. Start with complete views to simplify recovery. On reconnect or missed updates, reauthorize and fetch the latest view. Ignore older revisions. Reconcile pending commands by request ID.
+3. One local process owns a map of rooms. Queue commands per room. Recheck membership and use the [protocol](MULTIPLAYER_PROTOCOL.md) receipt rules before checking the phase. A simultaneous move survives an unrelated seat update.
+4. Apply the pure transition. Replace the room state, its internal version and receipts together before any asynchronous delivery. A failed validation cannot partially lock a hand. Serialize deadline events in the same queue.
+5. Project both seats. Send a full view only to a seat whose visible state changed. Exclude clock drift from change detection. Maintain separate view revisions. Keep privileged state out of public caches and telemetry.
 
-A crash between commit and delivery can leave a connected client behind. Reconcile on resume and periodic revision checks. Recover active rooms and overdue deadlines from durable state on restart if that recovery policy is adopted. Multi-instance delivery and failover need a separate design before horizontal scaling.
+## Storage and cost
 
-## Storage and trust
+Development and initial testing target **$0**. Run web and server locally with the mock provider and in-memory rooms. No Redis, paid API, subscription, cloud provisioning or database prerequisite. A restart loses rooms and receipts. A local guest credential binds the seat independently of a socket. Check origin, membership and request limits on every relevant transport.
 
-Use Supabase-hosted PostgreSQL with Drizzle ORM and reviewed migrations. Proposed records cover rooms, membership, current match state and command receipts. Keep private game data inaccessible to browser roles. Use least-privilege database access and test row-level security for any client-exposed tables. Do not grant direct game writes to the web client.
-
-Verify session credentials on connection, enforce origin policy and recheck membership on every command. Limit joins, searches and submissions. Keep room identifiers separate from authorization. Redact hidden choices and credentials from telemetry. Authentication, retention and hosting choices remain open.
+Defer Drizzle and Supabase PostgreSQL until persistence has a demonstrated need. First test with isolated local PostgreSQL. A durable adapter would atomically persist room state, receipts and deadlines before delivery, then restore overdue rooms on restart. Keep credentialed writes server-side. Review least privilege, row policies and retention before exposing any stored player data. Do not introduce distributed coordination until multiple writers are actually required.
 
 ## Music boundary
 
-Start with search and lookup by provider plus track ID. Return only permitted display fields and capabilities, such as attribution, outbound link, artwork or preview availability. Use a server-issued card reference for gameplay. Keep provider IDs scoped to their catalog. Cross-provider equivalence is unresolved.
+Use a small provider interface with search and lookup by provider plus track ID. Return only permitted display fields and capabilities, such as attribution, outbound link, artwork or preview availability. Use a server-issued card reference for gameplay. Keep provider IDs scoped to their catalog. Cross-provider equivalence is unresolved.
 
 A provider may lack genres, previews or artwork. Expose those limits explicitly. Never derive eligibility from a client-supplied tag. Handle throttling, withdrawn tracks and temporary failures without silently changing a committed card. Decide the round policy before live integration.
 
 For each provider, document the terms source, review date, applicable territories, multiplayer use, attribution, linking, playback, caching, retention and deletion obligations. Verify permission before enabling each capability. Apply the same restrictions to database snapshots, logs and service workers. Default to synthetic data where permission is unclear.
+
+Use a mock adapter with stable recording keys, multi-genre fixtures, unavailable media and synthetic or explicitly authorized clips. Keep the first adapter simple. Add a second only after approval. The engine receives normalized identity, eligibility facts and playability. The server resolves display rights again for saves and mixtapes. Reactions bypass scoring. Keep discovery data separate from authoritative match state.
+
+## Verification
+
+Replay [worked examples](MATCH_EXAMPLES.md) with fixed entropy and time. Enumerate all 16 binary ballot combinations and four bluff correctness pairs. Check score bounds, seat symmetry, arrival order, deadline equality and idempotent resolution. Inspect serialized views of both seats before and after every release. Exercise the [state machine](GAME_STATE_MACHINE.md) through public operations, then test adapters separately.
 
 ## Web and PWA
 

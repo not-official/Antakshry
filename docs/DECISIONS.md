@@ -6,13 +6,25 @@
 - **Boundaries** — Authoritative multiplayer server, independent game engine and interchangeable music providers.
 - **Planned stack** — Next.js App Router, React, strict TypeScript, Tailwind CSS, Motion for React, Zustand, TanStack Query, Fastify, Socket.IO, Supabase, PostgreSQL, Drizzle ORM, Zod, Vitest, Playwright and pnpm workspaces. Versions remain open.
 
+## Phase 2 · 2027-01-01
+
+Confirmed by the gameplay brief. These entries supersede the earlier open questions where specified.
+
+- D1 · Guest-first entry. Taste Duel and Genre Wars have two seats.
+- D2–D3 · Taste Duel has 3/5/7 rounds, default 60 s selection, simultaneous reveal, listening, private preference and opponent prediction. Both lock before disclosure. One point per opponent preference and one per correct prediction. Highest total wins, ties draw. No incentive changes approved.
+- D6 · Genre Wars inherits Taste Duel and supports fixed genres and roulette.
+- D7 · Set the Scene uses a creative prompt each round, suitability votes and Taste Duel scoring.
+- D8 · Two Truths & a Track requires three distinct songs per player, one private fake, randomized display, independent guessing, longer selection and one point each for identification and deception.
+- D11 · Target $0 for local development and initial testing. Mock music only, no paid services or provisioning, no Redis for MVP. Commercial gameplay rights remain unverified.
+- Product direction includes saved discoveries, post-match mixtapes, expressive unscored reactions and physical card throws and flips with accessible alternatives.
+
 ## Proposals awaiting validation
 
 | ID | Proposal | Reason and trade-off |
 |---|---|---|
 | P1 | Start with Taste Duel and a fictional catalog. | Exercises private multiplayer choices early. Real provider restrictions still need separate validation. |
-| P2 | Use one game server and transactional room updates. | Simplifies ordering and retries. A busy room can contend on one row. Measure before scaling. |
-| P3 | Send complete player views after each change. | Easier privacy review and recovery at the cost of larger messages. |
+| P2 | Use one local game server and serialized in-memory rooms. | No external setup cost. Restart loses sessions. Supersedes the earlier database-first proposal. Measure before scaling. |
+| P3 | Send complete player views after each visible change. | Easier privacy review and recovery at the cost of larger messages. |
 | P4 | Cache the public shell and require connectivity for play. | Avoids stale moves and private offline storage. Limits offline use. |
 | P5 | Use a record-sleeve visual language. | Makes cards recognizable. Verify readability and thumb reach on small phones. |
 
@@ -20,15 +32,15 @@
 
 | ID | Resolve before | Question |
 |---|---|---|
-| D1 | Room implementation | Guest or account identity? How do invitations, room access, host departure and rejoining work? What player counts are supported? |
-| D2 | First rules tests | How many submissions and rounds? Are duplicates, edits, abstentions and self-votes allowed? When does input close? |
-| D3 | Taste Duel resolution | Who predicts whom and when? What earns points? How are ties, winners, anonymity and small-room inference handled? |
-| D4 | Recovery tests | What happens on timeout, disconnect, late join, abandonment or server restart? Which deadlines pause? |
-| D5 | Live catalog | Which providers and territories permit this use? What may be displayed, stored, played or linked? How are duplicates and unavailable tracks handled? |
-| D6 | Genre Wars | Who selects genres? How are random assignments distributed? Which genre evidence counts? What judging rules apply? |
-| D7 | Set the Scene | Who supplies and moderates prompts? How is a winner chosen? |
-| D8 | Two Truths & a Track | Are triples simultaneous or sequential? Can tracks repeat? How are guesses, reveals and scoring handled? |
-| D9 | Persisting real player data | What is retained, for how long and for what purpose? How are deletion, abuse reports, explicit content and audience restrictions handled? |
+| D1 | Room implementation | Approve two seats across all modes, invitations, guest recovery, host transfer and rematch expiry? |
+| D2 | First rules tests | Approve 3/5/7 across modes, irreversible locks, same-song 0–0 and per-player repeat limits? Offer timer customization? |
+| D3 | Competitive positioning | Keep baseline after playtests or evaluate a separate variant given the self-vote incentive? |
+| D4 | Recovery tests | Approve [timers](GAME_STATE_MACHINE.md), technical 2–0, double timeout 0–0, no pause and local restart loss? |
+| D5 | Live catalog | Which provider permits this gameplay, attribution, territories, playback, storage and mixtape links? What evidence identifies recordings and listening? |
+| D6 | Genre Wars | Approve shared roulette, curated alias list and track-level any-tag validation? |
+| D7 | Set the Scene | Approve editorial categories, balanced draws, concept exclusions and prompt moderation ownership? |
+| D8 | Two Truths & a Track | Approve 150 s selection, shared match lengths, overlap across trios and simultaneous reveals? |
+| D9 | Persisting player data | Which saves survive a session? Decide consent, retention, deletion, reporting, audience, explicit content and reaction timing. |
 | D10 | PWA validation | Which browsers, devices, languages, installation flows and offline experiences are supported? |
 | D11 | Deployment | Where will long-lived sockets run? What concurrency, latency, bundle and recovery targets determine readiness? |
 | D12 | Workspace setup | Which runtime, pnpm and framework versions will be pinned? What CI environment runs the checks? |

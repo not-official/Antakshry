@@ -2,7 +2,7 @@
 
 **Your song. My move.**
 
-ANTAKSHRY is a mobile-first, installable multiplayer Progressive Web App inspired by the South Asian tradition of Antakshari. Players throw down digital music cards, discover songs and learn how well they know each other.
+ANTAKSHRY is a mobile-first, installable multiplayer Progressive Web App inspired by the South Asian tradition of Antakshari. Guests can play without creating an account. Players throw down digital music cards, discover songs and learn how well they know each other.
 
 ## The experience
 
@@ -19,7 +19,11 @@ See [Game rules](GAME_RULES.md) for the confirmed mechanics. Traditional last-le
 
 ## Proposed first playable experience
 
-Start with a shared room and one Taste Duel round using fictional tracks. Let two test clients join, submit, vote privately, predict and reconnect. Use the reveal to test whether players understand the outcome and learn something about each other. The test setup does not fix launch room sizes.
+Start with a shared room and one Taste Duel round using fictional tracks. Let two test clients join, submit, vote privately, predict and reconnect. Use the reveal to test whether players understand the outcome and learn something about each other. Taste Duel and Genre Wars use two seats. Two seats are proposed for the other launch modes.
+
+## Around the table
+
+Throw a digital music card face down. Flip both hands together when the server releases them. Provide a tap alternative and reduced motion. Expressive reactions add personality without affecting scores. Let guests save discoveries privately and revisit a post-match mixtape of released songs. Retention, export and provider permissions remain open.
 
 ## Questions for playtests
 

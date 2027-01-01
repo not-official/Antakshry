@@ -4,7 +4,7 @@ Only the planning phase is in scope today. Later phases are proposed in dependen
 
 ## 0 · Product and risk review
 
-Review the four modes, sketch a complete Taste Duel round with sample ballots and agree on D1–D4 before implementing affected behavior. Begin provider feasibility research early under D5. Review privacy needs under D9 before collecting real data.
+The [worked matches](MATCH_EXAMPLES.md), [state machine](GAME_STATE_MACHINE.md), [protocol](MULTIPLAYER_PROTOCOL.md) and [edge cases](EDGE_CASES.md) are documented. Review remaining D1–D4 proposals before implementing affected behavior. Begin provider feasibility research early under D5. Review privacy needs under D9 before collecting real data.
 
 **Exit** — A worked round explains each player's view and outcome, including a tie and a disconnect. The team knows which provider capabilities still require approval.
 
@@ -22,15 +22,15 @@ Implement approved Taste Duel transitions and per-player projections. Use explic
 
 ## 3 · First multiplayer round
 
-Connect Fastify and Socket.IO to the engine. Add verified sessions, room membership, Drizzle migrations, authorized persistence and retry handling. Connect the mobile UI to a synthetic catalog. Test separate players in isolated Playwright contexts.
+Connect Fastify and Socket.IO to the engine. Add verified sessions, room membership, serialized in-memory room updates and retry handling. Connect the mobile UI to a mock catalog with no Redis or paid infrastructure. Test separate players in isolated Playwright contexts.
 
 **Exit** — Players can complete a round, lose an acknowledgement, reconnect and see consistent results. Concurrent moves and unauthorized requests cannot duplicate awards or leak private choices.
 
 ## 4 · Provider integration
 
-Complete D5 and D9. Review permissions for each intended use. Add one approved adapter alongside the synthetic implementation. Exercise search, lookup, attribution, missing capabilities, rate limits and withdrawn tracks.
+Complete D5 and D9. Review permissions for each intended use. Only if explicitly permitted and within budget, add one approved adapter alongside the synthetic implementation. Exercise search, lookup, attribution, missing capabilities, rate limits and withdrawn tracks.
 
-**Exit** — Both adapters pass shared contract checks. Switching catalogs requires no engine changes. Unsupported features stay disabled. If approval is pending, continue mode development on fixtures.
+**Exit** — Both adapters pass shared contract checks. Switching catalogs requires no engine changes. Unsupported features stay disabled. If approval is pending, continue mode development on fixtures. Verify permitted saves, mixtapes and score-independent reactions.
 
 ## 5 · Complete the launch modes
 
@@ -42,6 +42,6 @@ Complete D5 and D9. Review permissions for each intended use. Add one approved a
 
 ## 6 · Installation and release readiness
 
-Finish D10–D11. Test installation, standalone startup, safe updates, poor connectivity, session changes and server recovery. Audit accessibility, provider compliance, data isolation and performance under the agreed load. Rehearse deployment, monitoring and rollback.
+Finish D10–D11. Review the need for durable storage separately before deployment. Test installation, standalone startup, safe updates, poor connectivity, session changes and server recovery. Audit accessibility, provider compliance, data isolation and performance under the agreed load. Rehearse deployment, monitoring and rollback.
 
 **Exit** — Record device and load results against agreed targets. Resolve release-blocking failures and document accepted limitations. Confirm all four modes work with the approved catalog.
