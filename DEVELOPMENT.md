@@ -1,48 +1,56 @@
 # Developing ANTAKSHRY
 
-**Current state** — Documentation only. There is no application, package manifest, lockfile, database configuration or runnable test suite. Git is initialized. The workspace contains project documentation.
+## Play locally
 
-Start with [Agent instructions](AGENTS.md), [Product](docs/PRODUCT.md), [Game rules](docs/GAME_RULES.md), [Architecture](docs/ARCHITECTURE.md), [Design system](docs/DESIGN_SYSTEM.md), [Decisions](docs/DECISIONS.md) and the [Roadmap](docs/ROADMAP.md).
+Use Node 24.14 or newer in this workspace. The single server serves the exported Next.js App Router UI and the multiplayer channel on port 3000. Open http://localhost:3000 after the listening message. Keep the terminal open.
 
-## Phase 2 handoff
+**This checkout** already has locally extracted packages and a built app. To start that build in PowerShell, use `node apps/server/start.mjs`. To rebuild and start, use `npm.cmd run dev`. No secrets, hosted infrastructure, database or external music API are needed. Stop with Ctrl+C. Rooms disappear on restart.
 
-Read the [state machine](docs/GAME_STATE_MACHINE.md), [worked matches](docs/MATCH_EXAMPLES.md), [protocol](docs/MULTIPLAYER_PROTOCOL.md) and [edge cases](docs/EDGE_CASES.md) together. The examples are future test fixtures. Confirm exception policies before encoding them as requirements.
-
-Use a $0 local setup for development and initial testing. No paid subscriptions or infrastructure, live catalog credentials, Redis or hosted database required. Start two isolated guest sessions against one local process. Test with fictional tracks and clearly labeled simulated listening or authorized clips. Process restart discards rooms and receipts.
-
-## Local baseline
-
-Observed on Windows with PowerShell 5.1. These are observations, not version pins.
-
-| Tool | Observed |
-|---|---|
-| Node.js | 24.14.0 |
-| npm | 11.9.0 |
-| Git | 2.44.0.windows.1 |
-| Corepack | 0.34.6 |
-| pnpm | Unavailable on PATH |
-| Playwright | CLI and project packages absent. No default browser cache found. |
-
-Read-only PowerShell checks for a future session
+**Fresh installs with registry access** can use the declared pnpm workspace. The pinned pnpm binary and some packages were unavailable to the original offline runner. No pnpm lockfile has been generated. Validate the full installation before relying on that transport.
 
 ```powershell
-node --version
-npm.cmd --version
-git --version
-corepack.cmd --version
-Get-Command pnpm, playwright -ErrorAction SilentlyContinue
-Get-ChildItem -Force
+corepack.cmd pnpm install
+corepack.cmd pnpm dev
 ```
 
-A project-local Playwright installation can be available without a global command. Verify it through the workspace package manager after setup.
+When pnpm is on PATH the commands below work without the Corepack prefix. Workspace packages share the root dependency declarations. Dev builds the export before listening. Restart after source changes. There is no hot reload.
 
-## First implementation session
+| Command | Purpose |
+|---|---|
+| pnpm dev | Build and serve client and multiplayer in one process |
+| pnpm build | Regenerate apps/web/out with Next.js and webpack |
+| pnpm typecheck | Strict TypeScript checks |
+| pnpm lint | ESLint source and tests |
+| pnpm test | Vitest with globals, or Node test runner when Vitest is absent |
+| pnpm test:e2e | Run Playwright against a built export and temporary server on port 3439 |
 
-1. Recheck the workspace and applicable instructions. Confirm version choices under D12 and check the Git working tree.
-2. Once authorized, configure pnpm, workspace packages, strict type checking and a single lockfile. Record actual setup, run, build and test commands here as scripts become available.
-3. Start with fictional catalog data and local test identities. Document required environment variable names and ownership when integrations are selected. Keep secrets out of tracked files, client bundles and test captures.
-4. Configure Vitest for the engine and service tests. Add Playwright and the target browsers for end-to-end checks. Keep local and CI versions aligned.
-5. Defer persistence until required. Then use an isolated development database for migrations and integration tests. Review generated SQL and access policies before applying changes. Keep development and production resources separate.
+### Two sessions
+
+Use separate browser profiles or a normal and a private window. Two tabs in the same profile share a seat token. Give each guest a nickname. On the first choose Play a Friend → Taste Duel → 3 rounds → Create Room. On the second choose Join Room and enter the code. Both ready up. The host starts. Select different tracks, tap Lock selection or throw upward, play both samples and confirm listening. Pick a favorite and predict the other vote. Continue after each result. Try saving an opponent song and rematching.
+
+For one phone choose Pass & Play. Hand over the phone at the privacy screens. Both players share the listening step and the same phase timer. The device owner's library holds the match.
+
+### Two phones on the same trusted Wi-Fi
+
+Use the LAN URL printed at startup on both phones, for example http://192.168.86.19:3000. Check the actual IPv4 address with `ipconfig` if a VPN changes it. Avoid guest isolation. If prompted, allow Node on private networks only. Use the room code or invitation QR. A localhost link on a phone points to the phone itself. LAN HTTP is unencrypted. Never expose this development server to the public internet.
+
+### Install and offline checks
+
+The manifest includes 192, 512 and maskable icons. For phone installation test from an HTTPS origin with a certificate trusted by the device. A plain LAN IP over HTTP supports gameplay but generally lacks secure-context features. Localhost on the same device is suitable for desktop service-worker tests.
+
+- Android Chrome → menu → Install app or Add to Home screen.
+- iOS Safari → Share → Add to Home Screen → Open as Web App when offered.
+- Launch from the icon and check standalone layout, safe areas, audio after a tap and reconnect after backgrounding. Revisit once with the worker active, then disable connectivity and refresh. Expect the offline page. Only public shell assets enter the cache. Resume online to play.
+
+### Automated verification
+
+Build before browser checks. Use `pnpm exec playwright-core install chromium` on a new machine or set `$env:BROWSER_CHANNEL='msedge'` for installed Edge. Run the normal browser test with no TEST_ISOLATED setting for actual TCP. The restricted Windows runner denies even loopback connections. Its alternative sets `$env:TEST_ISOLATED='1'`. Playwright forwards requests and WebSocket frames to the real HTTP and ws server on an operating system pipe. This exercises browser contexts, the compiled export, serialization, server authority and reconnect without a TCP or physical phone test. Screenshots go to test-results. The harness blocks service workers to isolate gameplay.
+
+The local run uses npm scripts, cached packages and Playwright Core bundled with VS Code. Fastify, Socket.IO and Vitest require a full registry install. The fallback uses Node HTTP, ws and node:test. Local React state covers UI and catalog search for now. Zustand and TanStack Query are declared for future state sharing and remote search.
+
+## Project references
+
+Start with [Agent instructions](AGENTS.md), [Product](docs/PRODUCT.md), [Game rules](docs/GAME_RULES.md), [Architecture](docs/ARCHITECTURE.md), [Design system](docs/DESIGN_SYSTEM.md), [Decisions](docs/DECISIONS.md) and the [Roadmap](docs/ROADMAP.md).
 
 ## Verification by change
 
@@ -56,3 +64,7 @@ A project-local Playwright installation can be available without a global comman
 | PWA | Real-device installation, standalone launch, update behavior and cache inspection after logout. |
 
 Before handoff, run available formatting, lint, type, test and production build checks appropriate to the change. Review the diff for unrelated edits, generated noise and private data. For documentation-only changes, check relative links and consistency of decisions, examples and status.
+
+## Phase 3 verification record
+
+The final local npm runs passed lint, strict typecheck, six Node tests, the Next.js production build and the isolated Playwright suite. Two independent Edge contexts completed a three-round Taste Duel at 6–0 with reconnect, refresh, saves and rematch. Pass & Play covered a tied Taste Duel round plus three rounds of each additional mode. Screenshots were inspected at 320, 360, 390, 430 and 1440 CSS pixels. Browser checks observed playback progress and controls. Audibility on real hardware, TCP delivery, service-worker installation, the Fastify adapter and fresh pnpm installation remain unverified.

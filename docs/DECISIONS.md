@@ -46,3 +46,13 @@ Confirmed by the gameplay brief. These entries supersede the earlier open questi
 | D12 | Workspace setup | Which runtime, pnpm and framework versions will be pinned? What CI environment runs the checks? |
 
 When a choice is approved, record its ID, date, decision, reason, alternatives and consequences. Update affected rules, tests and roadmap gates. Keep superseded decisions traceable.
+
+## Phase 3 · reversible local prototype defaults
+
+These implementation choices take precedence over earlier proposals for the local build only. Confirmed scoring is unchanged, including the documented incentive to vote for yourself.
+
+- **D1** — Two guests, one seat per browser profile, five-character invitations and an explicit host start after both ready. Pass & Play shares one clock and listening step with private selection and ballot handoffs. Closing a lobby explicitly closes it for both. Transient disconnects preserve seats. Active rounds keep running. Two rematch consents reset the match. Reconfirm readiness.
+- **D2–D4** — All modes offer 3/5/7 rounds. Choose 30/60/90 seconds for singles or 90/150/180 for triples. Intro lasts 3 seconds, reveal 1.4, listening 90 or 120, response 40, results 15 or until both continue. No pause. One completed seat on timeout earns 2–0. Neither completed or identical single picks gives 0–0. No repeating your own released tracks. Inactive rooms expire after 15 minutes. The client gates listening on starting each sample, with a playback-error escape. This is self-reported.
+- **D5–D8** — Forty fictional recordings and browser-generated instrumental loops. One curated tag per recording. Shared fixed genre or roulette, ten original/editorial prompt entries with non-repeating category rotation and concept exclusion, independently shuffled triples with overlap allowed. No commercial provider approval.
+- **D9** — Saves, guest identity, preferences and the most recent 40 matches persist in this browser's local storage. Results include released answers. Clear site data to remove them. Reactions only at results. No remote accounts, analytics or uploads.
+- **D10–D12** — Midnight, lime and violet supersede the earlier blue and paper palette. A static Next.js export and one local Node process serve mobile and desktop. No paid infrastructure. The full transport targets Fastify and Socket.IO. The offline installation uses Node HTTP and ws. No cross-process room recovery. See [local validation](../DEVELOPMENT.md).

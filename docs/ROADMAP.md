@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Only the planning phase is in scope today. Later phases are proposed in dependency order. Decision IDs refer to [Decisions](DECISIONS.md). No launch date or effort estimate is assumed.
+Phase 3 implementation is underway. The local prototype covers the four modes with synthetic music, real-time rooms, Pass & Play, collections and the PWA shell. Remaining release gates include registry-backed toolchain verification, physical device testing, hosting and music rights. See [Development](../DEVELOPMENT.md) for current status. The stages below retain the original implementation sequence. Decision IDs refer to [Decisions](DECISIONS.md). No launch date or effort estimate is assumed.
 
 ## 0 · Product and risk review
 

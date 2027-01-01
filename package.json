@@ -1,0 +1,46 @@
+{
+  "name": "antakshry",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "node apps/server/start.mjs --build",
+    "build": "next build apps/web --webpack",
+    "test": "node tests/unit.mjs",
+    "lint": "eslint apps packages tests",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "next": "16.2.7",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "framer-motion": "12.40.0",
+    "lucide-react": "0.510.0",
+    "zod": "4.4.3",
+    "ws": "8.18.3",
+    "@rc-component/qrcode": "1.1.0",
+    "fastify": "^5.7.0",
+    "socket.io": "^4.8.3",
+    "zustand": "^5.0.8",
+    "@tanstack/react-query": "^5.90.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.3.1",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@types/ws": "8.18.1",
+    "typescript": "5.9.3",
+    "eslint": "9.39.5",
+    "typescript-eslint": "8.65.0",
+    "prettier": "3.2.5",
+    "sharp": "0.34.5",
+    "tailwindcss": "3.4.19",
+    "playwright-core": "^1.58.2",
+    "vitest": "^4.0.18"
+  },
+  "packageManager": "pnpm@10.28.2"
+}

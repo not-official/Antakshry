@@ -1,4 +1,14 @@
-# Socket.IO match protocol · proposal
+# Multiplayer protocol
+
+## Phase 3 implementation
+
+The runtime contract is [packages/shared/index.ts](../packages/shared/index.ts). A client sends a command envelope containing a guest seat token, unique request ID and discriminated body. The server binds the token to the connection on first use. Never share the token in invitations. The Socket.IO adapter uses command and state events. The offline ws adapter uses JSON at /live on the same port.
+
+Create, join, resume and leave control room membership. A move includes the match ID, seat, phase key and a ready, start, hand, heard, vote, next or rematch action. React is a separate results-only command. The server replies with ack, error, closed, reaction or view packets. Each seat sees its own scoped snapshot. Private locks publish only to the actor until the shared transition. Resume fetches current state on reconnect or foreground. Same-ID retries within 15 minutes cannot repeat a move. Timers remain authoritative.
+
+The original proposal below specifies more granular events, revision numbers, credentials and error types for later work. The local prototype relies on ordered delivery per connection and fresh snapshots on reconnection. It does not implement a durable pending command queue.
+
+## Socket.IO match protocol · original proposal
 
 One authenticated guest connection represents a session. A server-assigned seat survives socket replacement. A room is the two-player meeting place. Each match has its own identity, including before the first round. See [state machine](GAME_STATE_MACHINE.md) and [exception policies](EDGE_CASES.md).
 

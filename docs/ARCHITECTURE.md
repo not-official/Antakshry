@@ -1,4 +1,12 @@
-# Proposed architecture
+# Architecture
+
+## Phase 3 runtime
+
+The implementation uses apps/web (Next.js static export), apps/server (one Node process), packages/game-engine, packages/shared, packages/music-provider and packages/database (in-memory store interface only). The pure engine's move, expire and project functions own legal transitions, scores and disclosure. The server processes each command synchronously, injects random arrangements and time, and pushes a fresh authorized view. The local music adapter supplies 40 records. Web Audio synthesizes tracks on demand.
+
+The installed offline build runs the same room controller via Node HTTP and ws. A full dependency installation selects Fastify and Socket.IO. Only the offline transport was verified here. The web client uses React state for the local catalog and UI. See [Development](../DEVELOPMENT.md) for setup and the [decision log](DECISIONS.md) for implemented defaults. The following design retains the original names and future persistence plans for reference.
+
+## Original proposal
 
 Use a pnpm workspace with two applications and three shared packages. Start with one authoritative server deployment. Keep the engine executable in a Vitest process with no network, clock, framework or database.
 

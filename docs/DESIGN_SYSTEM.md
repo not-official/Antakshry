@@ -1,4 +1,10 @@
-# Design system proposal
+# Design system
+
+## Phase 3 implementation
+
+The playable edition uses near-black #0A0A0C, paper-white #F5F5F7, dark surfaces #151519 and #202026, lime #C8FF3D and violet #A78BFA. The mobile table uses an angular monogram, six custom avatars, fanned collectible sleeves, procedural SVG covers, foil light and patterned backs. Local font fallbacks keep first launch independent of a font service. See [styles](../apps/web/app/style.css) and [artwork](../apps/web/app/art.tsx).
+
+## Original design proposal
 
 ## A table of record sleeves
 
