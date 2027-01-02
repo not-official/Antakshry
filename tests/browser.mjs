@@ -6,6 +6,7 @@ import WebSocket from 'ws'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+const live = process.env.LIVE_MUSIC === '1'
 const isolated = process.env.TEST_ISOLATED === '1'
 const base = 'http://127.0.0.1:3439'
 const pipe =
@@ -85,6 +86,33 @@ async function select(p, n) {
   if (await p.locator('.sources').count()) await click(p, 'Demos')
   await p.locator('[data-track="' + n + '"]').click()
   await click(p, 'Lock selection')
+}
+async function discover(p, seat) {
+  await click(p, 'Open audio')
+  await p.getByLabel('Find a song').fill(live ? 'music' : seat ? 'beta' : 'alpha')
+  if (live)
+    for (let i = 0; i < 3; i++) {
+      await p.locator('.track,.discovery [role=alert]').first().waitFor({ timeout: 20000 })
+      if (await p.locator('.track').count()) break
+      await click(p, 'Retry search')
+      await p.waitForTimeout(1000)
+    }
+  const row = p.locator('.track').nth(seat)
+  await row.waitFor({ timeout: 18000 })
+  await row.locator('.preview').click()
+  await p.getByLabel('Pause sample').waitFor({ timeout: 15000 })
+  await p.waitForFunction(
+    () =>
+      document.querySelector('.volume small')?.innerText.startsWith('0:0') &&
+      !document.querySelector('.volume small')?.innerText.startsWith('0:00'),
+  )
+  await row.locator('.preview').click()
+  await row.getByLabel('Play sample').waitFor()
+  await row.locator('.info').click()
+  const name = await row.locator('strong').innerText()
+  if (!seat) await capture(p, 'discovery')
+  console.log('Private preview verified', name)
+  return name
 }
 async function listen(p) {
   const plays = p.locator('.preview')
@@ -180,9 +208,12 @@ async function run() {
   await click(b, 'Ready')
   await click(a, 'Ready')
   await click(a, 'Start game')
+  const names = await Promise.all([discover(a, 0), discover(b, 1)])
+  assert.notEqual(names[0], names[1])
   for (let i = 0; i < 3; i++) {
     const n = i * 2
-    await select(a, n)
+    if (i === 0) await click(a, 'Lock selection')
+    else await select(a, n)
     await visible(a, 'Locked in')
     if (i === 0) {
       await a.evaluate(() => window.disconnect())
@@ -192,11 +223,17 @@ async function run() {
       await visible(a, 'Locked in')
       await capture(b, 'pick')
     }
-    assert.equal(await b.locator('.selection .back').count(), 2)
-    await select(b, n + 1)
+    if (i === 0) {
+      if (!live) assert.equal(await b.getByText(names[0], { exact: true }).count(), 0)
+      await click(b, 'Lock selection')
+    } else await select(b, n + 1)
     await visible(a, 'Listen to both')
     await visible(b, 'Listen to both')
-    if (!i) await capture(a, 'listen')
+    if (!i) {
+      for (const p of [a, b])
+        assert.deepEqual(await p.locator('.pair .card strong').allInnerTexts(), names)
+      await capture(a, 'listen')
+    }
     await listen(a)
     await listen(b)
     if (!i) await capture(a, 'ballot')
@@ -218,17 +255,30 @@ async function run() {
     await visible(p, 'Match mixtape')
     assert.equal(await p.getByTestId('score').innerText(), '6 – 0')
     assert.equal(await p.locator('.track').count(), 6)
+    assert.deepEqual((await p.locator('.track strong').allInnerTexts()).slice(0, 2), names)
   }
   await a.getByLabel('Save song', { exact: true }).nth(1).click()
   await a.reload()
   await a.getByLabel('Unsave song').waitFor()
   await capture(a, 'results')
+  assert.ok(await a.evaluate(() => !localStorage.musicFacts.includes('upload.wikimedia.org')))
+  await a.evaluate(() => sessionStorage.removeItem('room'))
+  await a.reload()
+  await a.getByRole('button', { name: /^collection$/i }).click()
+  await visible(a, names[1])
+  await visible(a, 'Ravi · Taste Duel · Round 1')
+  await a.evaluate((code) => {
+    sessionStorage.room = code
+  }, code)
+  await a.reload()
+  await visible(a, 'Match mixtape')
   await click(a, 'Rematch')
   await click(b, 'Rematch')
   await click(a, 'Ready')
   await click(b, 'Ready')
   await visible(a, 'Start game')
   console.log('Rematch, saved discovery and recovery verified')
+  if (live) return
   const c = await newPage()
   await guest(c, 'One')
   await click(c, 'Pass & Play')
@@ -254,17 +304,21 @@ async function run() {
 try {
   await mkdir('test-results', { recursive: true })
   {
-    server = spawn(process.execPath, ['apps/server/start.mjs'], {
-      env: { ...process.env, PORT: '3439', TEST_PIPE: isolated ? pipe : '' },
-      stdio: ['ignore', 'pipe', 'inherit'],
-    })
+    server = spawn(
+      process.execPath,
+      [...(live ? [] : ['--import', './tests/music-fixture.mjs']), 'apps/server/start.mjs'],
+      {
+        env: { ...process.env, PORT: '3439', TEST_PIPE: isolated ? pipe : '' },
+        stdio: ['ignore', 'pipe', 'inherit'],
+      },
+    )
     await once(server.stdout, 'data')
   }
   browser = await chromium.launch(
     process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {},
   )
   await run()
-  await Promise.all(['Genre Wars', 'Set the Scene', 'Two Truths & a Track'].map(variant))
+  if (!live) await Promise.all(['Genre Wars', 'Set the Scene', 'Two Truths & a Track'].map(variant))
 } finally {
   await browser?.close()
   server?.kill()
