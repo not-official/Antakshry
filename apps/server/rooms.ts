@@ -1,3 +1,5 @@
+import { resolveTrack } from './music.ts'
+import type { MusicTrack } from '../../packages/music-provider/types.ts'
 import { randomBytes, randomInt } from 'node:crypto'
 import { memoryRooms } from '../../packages/database/index.ts'
 import { envelope } from '../../packages/shared/index.ts'
@@ -19,6 +21,7 @@ interface Room {
   players: Player[]
   tokens: string[]
   clients: Set<Client>
+  music: Map<number, MusicTrack>
   game: Game
   pass: boolean
   active: number
@@ -51,7 +54,14 @@ export function createRooms(clock = Date.now) {
         now: clock(),
         match: r.id + '-' + r.game.serial,
       }
-      c.send({ view })
+      // Derive the metadata allowlist from the seat projection, never the raw hands.
+      const ids = new Set([
+        ...view.cards.flat(),
+        ...view.history.flatMap((round) => round.cards.flat()),
+        ...(view.mine ?? []),
+      ])
+      const music = Array.from(ids, (id) => r.music.get(id)).filter(Boolean)
+      c.send({ view, music })
     }
   }
   function detach(c: Client, explicit = false) {
@@ -105,7 +115,17 @@ export function createRooms(clock = Date.now) {
       const a = b.action
       if (a.type === 'hand') a.ids = shuffle(a.ids, randomInt)
       const newDeck = a.type === 'rematch' ? deck(g.settings, randomInt) : []
-      let next = move(g, seat, a, now, catalog.tracks, newDeck)
+      const tracks =
+        a.type === 'hand'
+          ? a.ids.map((id) => {
+              const t = catalog.lookup(id) ?? resolveTrack(id)
+              if (!t) throw Error('Unknown or expired track. Search for it again.')
+              return t
+            })
+          : []
+      let next = move(g, seat, a, now, tracks, newDeck)
+      for (const t of tracks) if (t.provider !== 'demo') r.music.set(t.id, t)
+      if (next.serial !== g.serial) r.music.clear()
       if (r.pass && ['ready', 'next', 'rematch', 'heard'].includes(a.type))
         next = move(next, 1, a, now, catalog.tracks, newDeck)
       r.game = next
@@ -156,6 +176,7 @@ export function createRooms(clock = Date.now) {
             tokens: [token],
             clients: new Set([c]),
             pass: !!b.partner,
+            music: new Map(),
             game,
             active: now,
           }

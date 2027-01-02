@@ -1,3 +1,5 @@
+import { register } from './music.ts'
+import { normalizeRecording } from '../../packages/music-provider/remote.ts'
 import { test as builtin } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRooms } from './rooms.ts'
@@ -44,10 +46,20 @@ test('room projection, receipt replay, simultaneous locks, expiry and session ow
   a.send(a.action({ type: 'start' }))
   now += 3000
   rooms.tick()
-  const aHand = a.action({ type: 'hand', ids: [0] })
+  const recording = normalizeRecording({
+    id: 'a36b3119-0c33-41f9-a8d3-08031d809bca',
+    title: 'Private recording',
+    'artist-credit': [{ name: 'Artist' }],
+  })!
+  const aHand = a.action({ type: 'hand', ids: [recording.id] })
+  a.send(aHand)
+  assert.match(a.messages.at(-1)!.error!, /Unknown/)
+  register([recording])
   const before = b.messages.length
   a.send(aHand, 'original')
   assert.equal(b.messages.length, before)
+  b.send({ event: 'resume', code })
+  assert.ok(!JSON.stringify(b.messages).includes(recording.title))
   a.send(aHand, 'original')
   assert.equal(a.messages.at(-1)?.ack, 'original')
   a.send(aHand)
@@ -55,7 +67,8 @@ test('room projection, receipt replay, simultaneous locks, expiry and session ow
   a.send(a.action({ type: 'hand', ids: [1] }), 'original')
   assert.equal(a.messages.at(-1)?.error, 'Request ID already used')
   b.send(b.action({ type: 'hand', ids: [1] }))
-  assert.deepEqual(b.view().cards, [[0], [1]])
+  assert.deepEqual(b.view().cards, [[recording.id], [1]])
+  for (const p of [a, b]) assert.ok(JSON.stringify(p.messages).includes(recording.title))
   a.send(aHand, 'original')
   assert.equal(a.messages.at(-1)?.ack, 'original')
   b.disconnect()
