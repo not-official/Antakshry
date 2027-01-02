@@ -68,3 +68,19 @@ Before handoff, run available formatting, lint, type, test and production build 
 ## Phase 3 verification record
 
 The final local npm runs passed lint, strict typecheck, six Node tests, the Next.js production build and the isolated Playwright suite. Two independent Edge contexts completed a three-round Taste Duel at 6–0 with reconnect, refresh, saves and rematch. Pass & Play covered a tied Taste Duel round plus three rounds of each additional mode. Screenshots were inspected at 320, 360, 390, 430 and 1440 CSS pixels. Browser checks observed playback progress and controls. Audibility on real hardware, TCP delivery, service-worker installation, the Fastify adapter and fresh pnpm installation remain unverified.
+
+## Phase 4 music verification
+
+The [quick start](README.md) describes the picker. Live sources need outbound HTTPS from the local server. No new environment credentials, install steps or accounts are needed. The existing workspace runs with Corepack. Keep the server local.
+
+Run `corepack.cmd pnpm build` before browser tests. The default test starts a separate server with deterministic upstream data, including generated WAV bytes. Use these PowerShell commands with installed Edge.
+
+```powershell
+$env:BROWSER_CHANNEL = 'msedge'
+corepack.cmd pnpm test:e2e
+node tests/catalog-smoke.mjs "Frank Ocean" "Sajjan Raj Vaidya"
+$env:LIVE_MUSIC = '1'
+try { corepack.cmd pnpm test:e2e } finally { Remove-Item Env:LIVE_MUSIC }
+```
+
+The opt-in run needs two distinct playable Commons results for `music`. It checks live previews, locks, reveal order and listening in round one, then uses demos to exercise completion, saved discoveries and rematch. The deterministic run also covers shared-device modes. Network availability, provider changes and codecs can affect the live check. See [coverage and licensing](docs/MUSIC_PROVIDERS.md).

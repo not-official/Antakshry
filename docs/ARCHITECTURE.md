@@ -76,3 +76,13 @@ Replay [worked examples](MATCH_EXAMPLES.md) with fixed entropy and time. Enumera
 - Show connection loss and pause live actions until resynchronized. Avoid activating a disruptive update mid-round. Test launch, refresh, update and reconnect on target devices.
 
 See [Rules](GAME_RULES.md), [Decisions](DECISIONS.md) and [Roadmap](ROADMAP.md) for unresolved policies and verification.
+
+## Phase 4 local music path
+
+This describes the running export and supersedes planned client data libraries for this slice. See [provider evidence](MUSIC_PROVIDERS.md).
+
+1. Discovery debounces input for 320 ms. Fetch cancellation discards stale pages. Only the local HTTP server contacts catalog APIs. Search terms reach the chosen provider, never the opponent through game events. The process reuses up to 128 result pages for five minutes and spaces upstream metadata calls by 1.1 seconds per service family. Overloaded queues return a retryable error.
+2. Provider adapters validate and normalize records. The server maps provider plus stable ID to a numeric key compatible with the existing engine. The bounded registry holds up to 8,000 entries and rejects known key collisions. Revalidate library references on reuse. Expired entries may require a new search.
+3. Rooms retain accepted records. Each seat receives metadata only for cards visible to it. The engine continues to handle numeric picks, ordering, timing and scoring without network calls. A reconnect uses the same seat projection.
+4. A shared browser deck handles local synthesis and one user-initiated media source. The server resolves a Commons page ID again at playback and checks license evidence, URL, format and size before streaming. No media URL enters local storage. External listening uses an ordinary search link.
+5. Saved items and up to 40 match histories reference a local facts table. Derive provenance from retained rounds. Legacy demo IDs resolve without migration. No cross-device sync.
