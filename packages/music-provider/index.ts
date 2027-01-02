@@ -1,17 +1,11 @@
+import type {
+  MusicTrack,
+  MusicProvider,
+  MusicSearchOptions,
+  MusicProviderCapabilities,
+} from './types.ts'
+export * from './types.ts'
 import { genres } from '../shared/index.ts'
-export type Track = {
-  id: number
-  title: string
-  artist: string
-  album: string
-  genre: string
-  year: number
-}
-export interface MusicProvider {
-  tracks: Track[]
-  search(query: string, genre: string): Track[]
-  lookup(id: number): Track | undefined
-}
 const names = [
   'Night Bus',
   'Rain on Patan',
@@ -80,14 +74,32 @@ const albums = [
   'Last Train',
 ]
 export class MockMusicProvider implements MusicProvider {
-  tracks = names.map((title, id) => ({
+  tracks: MusicTrack[] = names.map((title, id) => ({
     id,
+    provider: 'demo',
+    providerId: String(id),
+    playback: 'synth',
+    externalLinks: [],
+    explicit: false,
+    license: { name: 'Original demo', attribution: 'ANTAKSHRY', audioAllowed: true },
     title,
     artist: artists[id % artists.length],
     genre: genres[id % 5],
     album: albums[Math.floor(id / 5)],
     year: 2018 + ((id * 7) % 9),
   }))
+  getCapabilities(): MusicProviderCapabilities {
+    return { audio: true, artwork: false, searchBy: ['track', 'artist', 'album'] }
+  }
+  async searchTracks({ query, genre }: MusicSearchOptions) {
+    return { tracks: this.search(query, genre || '') }
+  }
+  async getTrack(id: string) {
+    return this.lookup(Number(id))
+  }
+  async getPlaybackSource(track: MusicTrack) {
+    if (track.provider === 'demo' && this.lookup(track.id)) return { kind: 'synth' as const }
+  }
   lookup(id: number) {
     return this.tracks[id]
   }
