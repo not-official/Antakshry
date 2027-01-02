@@ -1,3 +1,4 @@
+import { musicRequest } from './music.ts'
 import { buildServer } from './transport.mjs'
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -39,6 +40,7 @@ const rooms = createRooms()
 const server = await buildServer(rooms, async (req, res, useSocketIO) => {
   try {
     const url = new URL(req.url, 'http://localhost')
+    if (url.pathname.startsWith('/api/music')) return musicRequest(req, res, url)
     const file = url.pathname === '/' ? '/index.html' : url.pathname
     if (!/^\/[\w./-]+$/.test(file) || file.includes('..') || !mime[extname(file)]) throw Error()
     let data = await readFile(root + file)
