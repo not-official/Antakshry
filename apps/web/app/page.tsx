@@ -76,7 +76,7 @@ export default function App() {
   useEffect(() => {
     deck.stop()
     window.scrollTo(0, 0)
-  }, [screen, v?.key, v?.seat])
+  }, [screen, v?.key, v?.seat, v?.done])
   useEffect(() => {
     if (v?.phase !== 'MATCH_RESULTS') return
     const { match, history, players, settings, scores, seat } = v

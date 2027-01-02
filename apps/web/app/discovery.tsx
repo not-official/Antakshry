@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Search, History, Disc3, X, Check } from 'lucide-react'
 import { catalog, type MusicSearchResult } from '../../../packages/music-provider/index.ts'
 import { remember, trackFor } from './music'
 import { Tracks, songs, type Library } from './library'
-import { Volume } from './audio'
+import { AudioDeck, Volume } from './audio'
 
 type Tab = 'Catalog' | 'Open audio' | 'Library' | 'Demos'
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
 const tabs: Tab[] = ['Catalog', 'Open audio', 'Library', 'Demos']
 const recentKey = 'musicSearches'
 export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
+  const deck = useContext(AudioDeck)
   const [tab, change] = useState<Tab>(genre ? 'Demos' : 'Catalog')
   const [input, set] = useState(''),
     [by, field] = useState(''),
@@ -27,8 +28,8 @@ export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
     [error, report] = useState(''),
     [retry, attempt] = useState(0)
   const [clean, filter] = useState(true),
-    [alt, useAlternative] = useState(false)
-  const [recent, history] = useState<string[]>(() =>
+    [alt, setAlternative] = useState(false)
+  const [recent, setRecent] = useState<string[]>(() =>
     pass ? [] : JSON.parse(localStorage.getItem(recentKey) || '[]'),
   )
   const [refresh, checking] = useState(false)
@@ -36,13 +37,14 @@ export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
   const remote = tab === 'Catalog' || tab === 'Open audio'
   const source = tab === 'Open audio' ? 'commons' : alt ? 'wikidata' : 'musicbrainz'
   function reset() {
+    deck?.stop()
     page(0)
     results([])
     more(undefined)
     report('')
   }
   function search(text: string) {
-    reset()
+    if (text.trim() !== query) reset()
     set(text)
   }
   useEffect(() => {
@@ -115,7 +117,7 @@ export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
     }
     if (!pass && remote && query.length >= 2) {
       const updated = [query, ...recent.filter((item) => item !== query)].slice(0, 5)
-      history(updated)
+      setRecent(updated)
       localStorage.setItem(recentKey, JSON.stringify(updated))
     }
     pick(id)
@@ -159,8 +161,9 @@ export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
               aria-pressed={tab === t}
               onClick={() => {
                 if (tab !== t) {
+                  reset()
                   change(t)
-                  search('')
+                  set('')
                 }
               }}
             >
@@ -174,9 +177,10 @@ export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
           <small>Verified {genre} demos</small>
         ) : tab === 'Catalog' ? (
           <button
+            aria-label={alt ? 'Wikidata. Switch to MusicBrainz' : 'MusicBrainz. Switch to Wikidata'}
             onClick={() => {
               reset()
-              useAlternative(!alt)
+              setAlternative(!alt)
             }}
           >
             {alt ? 'Wikidata' : 'MusicBrainz'} ⇄
@@ -211,7 +215,7 @@ export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
                 <button
                   aria-label="Clear recent searches"
                   onClick={() => {
-                    history([])
+                    setRecent([])
                     localStorage.removeItem(recentKey)
                   }}
                 >
@@ -254,6 +258,9 @@ export function Discovery({ genre, used, chosen, pick, lib, pass }: Props) {
           {error ? (
             <div role="alert">
               <p>{error}</p>
+              {tab === 'Catalog' && (
+                <p>Switch the catalog above to try {alt ? 'MusicBrainz' : 'Wikidata'}.</p>
+              )}
               {remote && (
                 <button className="link" onClick={() => attempt(retry + 1)}>
                   Retry search

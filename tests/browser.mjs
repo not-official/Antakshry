@@ -99,6 +99,10 @@ async function discover(p, seat) {
     }
   const row = p.locator('.track').nth(seat)
   await row.waitFor({ timeout: 18000 })
+  if (!live) {
+    await p.getByLabel('Find a song').fill(seat ? 'beta ' : 'alpha ')
+    await row.waitFor()
+  }
   await row.locator('.preview').click()
   await p.getByLabel('Pause sample').waitFor({ timeout: 15000 })
   await p.waitForFunction(
