@@ -1,3 +1,5 @@
+import { clock, external, playable, sourcePage, trackFor } from './music'
+import { ExternalLink, LoaderCircle } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Pause, Play, Volume2 } from 'lucide-react'
 
@@ -42,6 +44,9 @@ function synth(ctx: AudioContext, id: number) {
 }
 export function useDeck() {
   const request = useRef(0)
+  const media = useRef<HTMLAudioElement | null>(null)
+  const [duration, length] = useState(0),
+    [loading, busy] = useState(false)
   const ctx = useRef<AudioContext | null>(null),
     source = useRef<AudioBufferSourceNode | null>(null),
     gain = useRef<GainNode | null>(null)
@@ -52,13 +57,91 @@ export function useDeck() {
     [error, setError] = useState('')
   function stop() {
     request.current++
+    const el = media.current
+    media.current = null
+    if (el) {
+      el.pause()
+      el.removeAttribute('src')
+      el.load()
+    }
+    busy(false)
+    length(0)
+    setError('')
     source.current?.stop()
     source.current = null
     setPlaying(false)
     setId(-1)
     setProgress(0)
   }
+  async function remote(track: number, ref: string) {
+    if (track === id && media.current) {
+      const el = media.current
+      if (!el.paused) {
+        el.pause()
+        return
+      }
+      try {
+        await el.play()
+      } catch {
+        if (media.current === el) fail()
+      }
+      return
+    }
+    stop()
+    const el = new Audio()
+    media.current = el
+    setId(track)
+    busy(true)
+    el.volume = volume
+    el.onplaying = () => {
+      if (media.current === el) {
+        busy(false)
+        setPlaying(true)
+      }
+    }
+    el.onwaiting = () => {
+      if (media.current === el) busy(true)
+    }
+    el.onpause = () => {
+      if (media.current === el) {
+        busy(false)
+        setPlaying(false)
+      }
+    }
+    el.ontimeupdate = () => {
+      if (media.current === el && Number.isFinite(el.duration) && el.duration > 0) {
+        length(el.duration)
+        setProgress(el.currentTime / el.duration)
+      }
+    }
+    el.onended = () => {
+      if (media.current === el) stop()
+    }
+    el.onerror = () => {
+      if (media.current === el) fail()
+    }
+    el.src = '/api/music/audio?id=' + encodeURIComponent(ref)
+    try {
+      await el.play()
+    } catch {
+      if (media.current === el) fail()
+    }
+  }
+  function fail() {
+    stop()
+    setError('Audio unavailable. Tap play to retry.')
+  }
+  useEffect(() => {
+    if (!loading) return
+    const t = setTimeout(fail, 15000)
+    return () => clearTimeout(t)
+  }, [loading, id])
   async function play(track: number) {
+    const t = trackFor(track)
+    if (!t) return
+    if (playable(t)) return remote(track, t.providerId)
+    if (t.provider !== 'demo') return
+    if (media.current) stop()
     try {
       const ticket = ++request.current
       const ac = (ctx.current ??= new AudioContext())
@@ -73,6 +156,7 @@ export function useDeck() {
         stop()
         const node = ac.createBufferSource()
         node.buffer = synth(ac, track)
+        length(node.buffer.duration)
         node.loop = true
         const level = ac.createGain()
         level.gain.value = volume
@@ -90,26 +174,50 @@ export function useDeck() {
       setPlaying(true)
       setError('')
     } catch {
-      setError('Audio unavailable. Check device sound and tap play again.')
+      fail()
     }
   }
   function setVolume(v: number) {
     change(v)
+    if (media.current) media.current.volume = v
     if (gain.current) gain.current.gain.value = v
   }
+  useEffect(() => {
+    const pause = () => {
+      if (document.hidden) stop()
+    }
+    document.addEventListener('visibilitychange', pause)
+    return () => document.removeEventListener('visibilitychange', pause)
+  }, [])
   useEffect(
     () => () => {
+      media.current?.pause()
+      request.current++
       source.current = null
       void ctx.current?.close()
     },
     [],
   )
-  return { id, playing, progress, play, stop, volume, setVolume, error }
+  return { id, loading, duration, playing, progress, play, stop, volume, setVolume, error }
 }
 export const AudioDeck = createContext<ReturnType<typeof useDeck> | null>(null)
 export function Preview({ id }: { id: number }) {
   const deck = useContext(AudioDeck)!
   const active = deck.id === id
+  const track = trackFor(id)
+  if (!track) return <small>Unavailable</small>
+  if (track.playback === 'external')
+    return (
+      <a
+        className="outside"
+        target="_blank"
+        rel="noreferrer"
+        aria-label={'Find ' + track.title + ' on YouTube'}
+        href={external(track)}
+      >
+        <ExternalLink size={17} /> YouTube
+      </a>
+    )
   return (
     <button
       className="preview"
@@ -119,14 +227,46 @@ export function Preview({ id }: { id: number }) {
         background: active ? `conic-gradient(#c8ff3d ${deck.progress}turn,#38383f 0)` : undefined,
       }}
     >
-      <span>{active && deck.playing ? <Pause /> : <Play />}</span>
+      <span>
+        {active && deck.loading ? (
+          <LoaderCircle className="spinner" />
+        ) : active && deck.playing ? (
+          <Pause />
+        ) : (
+          <Play />
+        )}
+      </span>
     </button>
+  )
+}
+export function Credit({ id }: { id: number }) {
+  const t = trackFor(id)
+  if (!t || t.provider === 'demo') return null
+  return (
+    <small className="credit">
+      <a target="_blank" rel="noreferrer" href={sourcePage(t)}>
+        {t.provider === 'commons' ? t.artist : t.license.attribution}
+      </a>{' '}
+      ·{' '}
+      <a target="_blank" rel="noreferrer" href="https://creativecommons.org/publicdomain/zero/1.0/">
+        {t.license.name}
+      </a>
+    </small>
   )
 }
 export function Volume() {
   const deck = useContext(AudioDeck)!
   return (
     <label className="volume">
+      {deck.id >= 0 && (
+        <small aria-live="off">
+          {deck.loading
+            ? 'Loading…'
+            : clock(deck.duration * deck.progress) +
+              ' / −' +
+              clock(deck.duration * (1 - deck.progress))}
+        </small>
+      )}
       <Volume2 size={17} />
       <input
         aria-label="Volume"

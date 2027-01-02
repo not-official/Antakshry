@@ -1,17 +1,18 @@
+import { trackFor } from './music'
 import { useContext, useEffect, useState } from 'react'
 import { QRCodeSVG } from '@rc-component/qrcode'
 import { motion } from 'framer-motion'
 import { Copy, Flame, Heart, Lock, Star, X, ArrowUp } from 'lucide-react'
 import type { View } from '../../../packages/game-engine/index.ts'
 import type { Action } from '../../../packages/shared/index.ts'
-import { catalog } from '../../../packages/music-provider/index.ts'
+
 import { Avatar, Card } from './art'
-import { AudioDeck, Preview, Volume } from './audio'
+import { AudioDeck, Preview, Volume, Credit } from './audio'
 import { SearchTracks, songs, Tracks, type Library } from './library'
 import type { Room } from './live'
 type Move = (a: Action) => void
 type Props = { v: View; act: Move }
-const title = (id: number) => catalog.lookup(id)?.title
+const title = (id: number) => trackFor(id)?.title
 function Lobby({ v, act }: { v: View; act: Move }) {
   const url =
     (document.querySelector<HTMLMetaElement>('meta[name="invitation"]')?.content ||
@@ -153,12 +154,24 @@ function Listen({ v, act }: Props) {
     <>
       <h2>{trio ? 'Find their bluff' : 'Listen to both'}</h2>
       <Volume />
+      {ids.some((id) => trackFor(id)?.playback === 'external') && (
+        <p>
+          External only. Open YouTube search, listen in the other tab, then confirm here. The timer
+          continues.
+        </p>
+      )}
       <div className="pair">
         {ids.map((id) => (
           <div key={id}>
             <Card id={id} />
+            <Credit id={id} />
             <div className="audio">
               <Preview id={id} />
+              {trackFor(id)?.playback === 'external' && !heard.includes(id) && (
+                <button className="link" onClick={() => set([...heard, id])}>
+                  I listened
+                </button>
+              )}
               {heard.includes(id) && <em>Heard</em>}
             </div>
           </div>

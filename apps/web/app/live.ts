@@ -1,3 +1,4 @@
+import { remember } from './music'
 import { useEffect, useRef, useState } from 'react'
 import type { View } from '../../../packages/game-engine/index.ts'
 import type { Command } from '../../../packages/shared/index.ts'
@@ -72,6 +73,7 @@ export function useRoom() {
         const packet = JSON.parse(e.data)
         if (packet.view) {
           report('')
+          remember(packet.music ?? [])
           const v: View = packet.view
           time.current = Date.now() - v.now
           sessionStorage.room = v.code

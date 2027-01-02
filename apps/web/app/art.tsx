@@ -1,6 +1,7 @@
+import { trackFor } from './music'
 import { motion } from 'framer-motion'
 import { useState } from 'react'
-import { catalog } from '../../../packages/music-provider/index.ts'
+
 const colors = ['#c8ff3d', '#ff815c', '#b69afa', '#75e5fa', '#ff9fc4', '#ffcf53']
 const ink = '#101014'
 export function Logo() {
@@ -42,7 +43,8 @@ export function Avatar({ id }: { id: number }) {
   )
 }
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i)
-export function Cover({ id }: { id: number }) {
+export function Cover({ id: reference }: { id: number }) {
+  const id = reference % 97
   const color = colors[id % 6],
     accent = colors[(id + 2) % 6],
     style = id % 4
@@ -51,7 +53,7 @@ export function Cover({ id }: { id: number }) {
       viewBox="0 0 240 240"
       className="cover"
       role="img"
-      aria-label={catalog.lookup(id)?.album + ' artwork'}
+      aria-label={(trackFor(reference)?.title ?? 'Record') + ' artwork'}
     >
       <rect width="240" height="240" fill={style === 0 ? ink : color} />
       {style === 0 ? (
@@ -143,7 +145,7 @@ export function Cover({ id }: { id: number }) {
   )
 }
 export function Card({ id }: { id?: number }) {
-  const t = id === undefined ? null : catalog.lookup(id)
+  const t = id === undefined ? null : trackFor(id)
   if (!t)
     return (
       <div className="card back">
@@ -155,8 +157,8 @@ export function Card({ id }: { id?: number }) {
   return (
     <div className="card" style={{ '--tint': colors[t.id % 6] } as React.CSSProperties}>
       <div className="cardTop">
-        <span>◆ {t.genre}</span>
-        <span>{t.year}</span>
+        <span>◆ {t.genre || t.provider}</span>
+        <span>{t.year || '♪'}</span>
       </div>
       <Cover id={t.id} />
       <strong>{t.title}</strong>

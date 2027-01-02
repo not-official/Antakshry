@@ -1,3 +1,4 @@
+import { trackFor } from './music'
 import { Bookmark, BookmarkCheck, Search } from 'lucide-react'
 import { useState } from 'react'
 import { catalog } from '../../../packages/music-provider/index.ts'
@@ -22,7 +23,8 @@ export function Tracks({
   return (
     <div className="tracks">
       {ids.map((id) => {
-        const t = catalog.lookup(id)!
+        const t = trackFor(id)
+        if (!t) return null
         const info = (
           <>
             <strong>{t.title}</strong>
