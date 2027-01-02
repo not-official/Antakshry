@@ -35,3 +35,42 @@ Read the relevant SKILL.md before using a skill. Use the session catalog for loc
 | imagegen | Create original visual assets when requested. Keep provider artwork subject to its own terms. |
 
 Playwright is planned test tooling. The initial audit found no Playwright skill. Use project tests directly once available. A missing skill does not prevent ordinary testing.
+
+## AUTOMATED GIT WORKFLOW
+
+The user grants standing authorization for routine `git add`, `git commit` and `git push` operations on completed, verified work in this repository. Proceed without asking again unless the execution environment requires approval.
+
+### Identity and history
+
+- Use the user's configured Git author name and email and existing GitHub authentication. Never change identity, invent authors or backdate commits.
+- Preserve the original MVP commit, repository history and all user work, including staged and unstaged changes.
+
+### Commit frequency and messages
+
+- Commit each independent, working change as soon as it is verified. This includes features, individual game modes, UI components, significant visual improvements, fixes, architecture, refactoring, performance, database work, tests, documentation and configuration.
+- Break large features into independently functional, verifiable milestones. Keep unrelated work separate. Never wait until session end to batch milestones, create empty commits or split trivial changes to inflate commit counts.
+- Use Conventional Commits in the form `type(scope): description`. Choose `feat`, `fix`, `refactor`, `style`, `perf`, `test`, `docs`, `chore`, `build` or `ci`. Keep descriptions concise, lowercase and imperative.
+
+Example messages
+
+- `feat(game): implement genre wars scoring`
+- `fix(multiplayer): prevent duplicate player connections`
+- `test(game): cover simultaneous card submissions`
+- `docs(readme): document local multiplayer setup`
+
+### Before every commit
+
+1. Inspect `git status`, relevant working-tree diffs and any existing staged changes.
+2. Stage only the files or hunks belonging to the completed task. Preserve unrelated user changes, including anything already staged. Check the exact commit contents with `git diff --cached` and `git diff --cached --check`.
+3. Exclude API keys, secrets, private credentials, local environment files, node_modules, build artifacts, temporary debugging files and unrelated modifications.
+4. Run relevant tests and quality checks. Fix introduced issues, rerun affected checks and review the final staged diff. Commit only a coherent, verified change.
+
+### Synchronization and continuity
+
+- After each successful commit, immediately push the current authorized development branch to the same branch on the existing GitHub `origin` for `not-official/Antakshry`. Verify the push destination and branch first. The existing development branch `main` is authorized.
+- Never force push, rewrite published history, bypass repository protections, discard user work, automatically resolve conflicting remote changes or push to another repository. Obtain explicit permission before amending commits or deleting branches.
+- If a push fails, preserve local commits and report the exact issue without exposing credentials. Continue independent requested work immediately after each milestone.
+
+### End-of-session report
+
+List every commit created with its short hash, message, files changed and GitHub push status. Report tests and quality checks performed, any gaps or failures, and remaining uncommitted changes after a final `git status`.
