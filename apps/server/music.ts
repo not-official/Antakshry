@@ -1,3 +1,6 @@
+import { Readable } from 'node:stream'
+import type { ReadableStream } from 'node:stream/web'
+import { pipeline } from 'node:stream/promises'
 import { z } from 'zod'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -109,9 +112,37 @@ export async function musicRequest(req: IncomingMessage, res: ServerResponse, ur
     if (url.pathname === '/api/music/audio') {
       const file = await providers.commons.file(id)
       if (!file) throw new MusicProviderError('Audio unavailable', 404)
-      res.setHeader('Referrer-Policy', 'no-referrer')
-      res.writeHead(302, { Location: file.url })
-      res.end()
+      const range = req.headers.range
+      if (range && !/^bytes=\d{1,10}-\d{0,10}$/.test(range))
+        throw new MusicProviderError('Invalid range', 416)
+      const upstream = await fetch(file.url, {
+        redirect: 'error',
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
+        headers: {
+          'User-Agent': 'Antakshry/0.4 (https://github.com/not-official/Antakshry)',
+          ...(range ? { Range: range } : {}),
+        },
+      })
+      const type = upstream.headers.get('content-type') || ''
+      const size = Number(upstream.headers.get('content-length'))
+      if (
+        ![200, 206].includes(upstream.status) ||
+        !upstream.body ||
+        !size ||
+        size > 70000000 ||
+        !/^(audio\/(x-)?(ogg|flac|mpeg|wav|opus)|application\/ogg)(;|$)/i.test(type)
+      ) {
+        await upstream.body?.cancel()
+        throw new MusicProviderError('Audio unavailable', 502)
+      }
+      res.statusCode = upstream.status
+      res.setHeader('Content-Type', type)
+      res.setHeader('Content-Length', size)
+      res.setHeader('Accept-Ranges', 'bytes')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      const contentRange = upstream.headers.get('content-range')
+      if (contentRange) res.setHeader('Content-Range', contentRange)
+      await pipeline(Readable.fromWeb(upstream.body as ReadableStream<Uint8Array>), res)
       return
     }
     const source = z
@@ -124,7 +155,7 @@ export async function musicRequest(req: IncomingMessage, res: ServerResponse, ur
     register([track])
     res.end(JSON.stringify(track))
   } catch (err) {
-    if (res.destroyed) return
+    if (res.destroyed || res.headersSent) return
     const e =
       err instanceof MusicProviderError
         ? err
