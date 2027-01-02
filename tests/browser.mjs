@@ -21,7 +21,8 @@ async function newPage() {
   if (isolated) {
     // Offline Windows runner blocks all TCP, including loopback. Serve the actual export and room handler through Playwright.
     await context.route('**/*', async (route) => {
-      const path = new URL(route.request().url()).pathname
+      const url = new URL(route.request().url())
+      const path = url.pathname + url.search
       http.get({ socketPath: pipe, path }, (res) => {
         const chunks = []
         res.on('data', (b) => chunks.push(b))
@@ -80,6 +81,8 @@ async function guest(p, name) {
   await visible(p, 'Play a Friend')
 }
 async function select(p, n) {
+  await p.locator('.picker').waitFor()
+  if (await p.locator('.sources').count()) await click(p, 'Demos')
   await p.locator('[data-track="' + n + '"]').click()
   await click(p, 'Lock selection')
 }
@@ -118,6 +121,7 @@ async function variant(mode) {
       await click(p, "I'm " + names[seat])
       const index = 2 * round + seat
       if (trio) {
+        await click(p, 'Demos')
         for (const n of [0, 1, 2]) await p.locator('[data-track="' + (index * 3 + n) + '"]').click()
         await p.locator('.choices button').first().click()
         await click(p, 'Lock selection')

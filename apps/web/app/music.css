@@ -1,0 +1,367 @@
+main:has(.picker) {
+  height: 100dvh;
+  max-width: 810px;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+main:has(.picker) > div:has(.picker),
+.picker {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+main:has(.picker) header {
+  min-height: 44px;
+  margin: 0;
+}
+main:has(.picker) header time {
+  border: 1px solid #c8ff3d55;
+  border-radius: 40px;
+  padding: 6px 10px;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+}
+main:has(.picker) .round {
+  margin: 5px 0 0;
+}
+.picker h2 {
+  margin: 8px 0 14px;
+  text-align: center;
+  font-size: clamp(1.25rem, 6vw, 2rem);
+}
+.discovery {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+.finder,
+.filters,
+.sources,
+.outside,
+.recordHint {
+  display: flex;
+  align-items: center;
+}
+.finder {
+  position: sticky;
+  top: 0;
+  background: #202026;
+  border: 1px solid #44434e;
+  border-radius: 14px;
+  padding: 0 12px;
+  z-index: 2;
+  gap: 8px;
+}
+.finder:focus-within {
+  border-color: var(--lime);
+}
+.finder input[type='search'],
+.finder select {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: none;
+  margin: 0;
+  padding: 14px 0;
+  outline: none;
+}
+.finder select {
+  flex: none;
+  width: 68px;
+  font-size: 0.84rem;
+  color: #ded0ff;
+}
+.finder option {
+  background: #151519;
+}
+.sources {
+  gap: 4px;
+  border-bottom: 1px solid #33323a;
+}
+.sources button {
+  padding: 0 4px;
+  flex: auto;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: clamp(0.74rem, 3.3vw, 0.95rem);
+}
+.sources button[aria-pressed='true'] {
+  color: var(--lime);
+  border-color: var(--lime);
+}
+.filters {
+  justify-content: space-between;
+  color: #c9b4ff;
+  font-size: 0.8rem;
+}
+.filters button {
+  gap: 4px;
+}
+.filters button:last-child {
+  color: var(--muted);
+}
+.hint {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.recordHint {
+  padding: 24px 0 10px;
+  flex-direction: column;
+  gap: 6px;
+}
+.recordHint svg {
+  width: 64px;
+  height: 64px;
+  stroke: var(--violet);
+  stroke-width: 0.9;
+}
+.recordHint strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.04em;
+}
+.suggest {
+  text-align: center;
+}
+.suggest > button {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: #202026;
+  padding: 6px 12px;
+  margin: 4px;
+  border-radius: 20px;
+}
+.suggest .row {
+  font-size: 0.85rem;
+  padding: 0;
+}
+.suggest .row button {
+  width: 44px;
+}
+.track {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.track .credit {
+  flex-basis: 100%;
+  padding-left: 56px;
+}
+.credit {
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+.credit a,
+.outside {
+  color: #c6affa;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.outside {
+  min-height: 44px;
+  gap: 4px;
+  font-size: 0.76rem;
+}
+.info {
+  min-width: 54px;
+}
+.info small,
+.info strong,
+.pickTitle > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.info small {
+  font-size: 0.78rem;
+  font-weight: 450;
+}
+.info strong {
+  font-size: 0.96rem;
+}
+.audio {
+  flex-wrap: wrap;
+}
+.audio .link {
+  margin: 0;
+}
+.confirm {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 0;
+  border-top: 1px solid #45444f;
+  box-shadow: 0 -10px 30px #0a0a0c;
+}
+.confirm .pair.selection {
+  display: flex;
+  align-items: center;
+  width: 90px;
+  gap: 0;
+  margin: 0;
+}
+.confirm .pair.selection > .card,
+.confirm .throw {
+  width: 50px;
+  flex: none;
+}
+.confirm .throw {
+  z-index: 1;
+}
+.confirm .pair.selection > .card {
+  margin-left: -13px;
+  transform: rotate(10deg);
+}
+.confirm .primary {
+  font-size: 0.9rem;
+  min-height: 49px;
+  padding: 9px;
+  margin: 0;
+}
+.confirm > .choices,
+.confirm > small {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.confirm > .choices button {
+  min-height: 44px;
+  padding: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.confirm > .choices ~ .primary {
+  grid-column: 1/-1;
+}
+.discovery .volume {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  background: #0a0a0cf5;
+  min-height: 42px;
+}
+.volume input {
+  flex: 1;
+  min-width: 50px;
+  max-width: 150px;
+}
+.loading {
+  padding: 12px 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.loading i {
+  display: block;
+  height: 60px;
+  background: #19191f;
+  margin: 10px 0;
+  border-radius: 8px;
+  animation: pulse 1s infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+.spinner {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 380px) {
+  .confirm {
+    grid-template-columns: 69px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .confirm .pair.selection > .card,
+  .confirm .throw {
+    width: 39px;
+  }
+  .confirm .primary svg,
+  .outside svg {
+    display: none;
+  }
+  .track .cover {
+    width: 39px;
+  }
+  .track .credit {
+    padding-left: 46px;
+  }
+  .sources button {
+    padding: 0 2px;
+  }
+}
+@media (min-width: 760px) {
+  .picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 235px;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 30px;
+  }
+  .picker h2 {
+    grid-column: 1/-1;
+    margin: 20px 0 26px;
+  }
+  .confirm {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    gap: 20px;
+    border: 0;
+  }
+  .confirm .pair.selection {
+    width: 205px;
+  }
+  .confirm .throw,
+  .confirm .pair.selection > .card {
+    width: 116px;
+  }
+  .confirm .pair.selection > .card {
+    margin-left: -31px;
+  }
+  .pickTitle,
+  .confirm .choices {
+    width: 100%;
+  }
+  .confirm .choices {
+    flex-direction: column;
+  }
+  .pickTitle strong {
+    font-size: 1.15rem;
+  }
+  .confirm .choices button {
+    flex: auto;
+  }
+}
+@media (max-height: 600px) {
+  main:has(.picker) .players,
+  main:has(.picker) .round,
+  .picker h2 {
+    display: none;
+  }
+  .confirm {
+    padding: 4px 0;
+  }
+  .confirm .pair.selection > .card,
+  .confirm .throw {
+    width: 36px;
+  }
+  .confirm > .choices ~ .primary {
+    min-height: 38px;
+  }
+  .confirm {
+    gap: 3px;
+  }
+}

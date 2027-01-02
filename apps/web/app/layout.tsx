@@ -1,4 +1,5 @@
 import './style.css'
+import './music.css'
 export const metadata = {
   title: 'ANTAKSHRY • Your song. My move.',
   description: 'A two-player music card game',

@@ -1,10 +1,8 @@
 import { trackFor } from './music'
-import { Bookmark, BookmarkCheck, Search } from 'lucide-react'
+import { Bookmark, BookmarkCheck } from 'lucide-react'
 import { useState } from 'react'
-import { catalog } from '../../../packages/music-provider/index.ts'
-import { genres } from '../../../packages/shared/index.ts'
 import { Cover } from './art'
-import { Preview, Volume } from './audio'
+import { Credit, Preview, Volume } from './audio'
 import type { View } from '../../../packages/game-engine/index.ts'
 
 export type Tape = Pick<View, 'match' | 'history' | 'players' | 'scores' | 'settings' | 'seat'>
@@ -29,7 +27,11 @@ export function Tracks({
           <>
             <strong>{t.title}</strong>
             <small>
-              {t.artist} · {t.genre}
+              {t.artist} {t.explicit && <b> · Explicit</b>}
+            </small>
+            <small>
+              {t.album || t.genre || t.provider} ·{' '}
+              {t.playback === 'external' ? 'External only' : 'Playable'}
             </small>
           </>
         )
@@ -49,6 +51,7 @@ export function Tracks({
               <div className="info">{info}</div>
             )}
             <Preview id={id} />
+            <Credit id={id} />
             {library && (
               <button
                 className="icon"
@@ -63,50 +66,6 @@ export function Tracks({
       })}
       {!ids.length && <p>No tracks here yet.</p>}
     </div>
-  )
-}
-export function SearchTracks({
-  genre,
-  used,
-  pick,
-  chosen,
-}: {
-  genre: string
-  used: number[]
-  pick: (n: number) => void
-  chosen: number[]
-}) {
-  const [query, set] = useState(''),
-    [filter, change] = useState(genre)
-  const ids = catalog
-    .search(query, filter)
-    .map((t) => t.id)
-    .filter((id) => !used.includes(id))
-  return (
-    <>
-      <div className="search">
-        <Search />
-        <input
-          type="search"
-          aria-label="Find a song"
-          placeholder="Track, album or artist"
-          value={query}
-          onChange={(e) => set(e.target.value)}
-        />
-        <select
-          aria-label="Genre"
-          disabled={!!genre}
-          value={filter}
-          onChange={(e) => change(e.target.value)}
-        >
-          <option value="">All</option>
-          {genres.map((g) => (
-            <option key={g}>{g}</option>
-          ))}
-        </select>
-      </div>
-      <Tracks ids={ids} pick={pick} chosen={chosen} />
-    </>
   )
 }
 export const songs = (t: Tape) => [...new Set(t.history.flatMap((r) => r.cards.flat()))]

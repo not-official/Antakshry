@@ -1,3 +1,4 @@
+import { Discovery } from './discovery'
 import { trackFor } from './music'
 import { useContext, useEffect, useState } from 'react'
 import { QRCodeSVG } from '@rc-component/qrcode'
@@ -8,7 +9,7 @@ import type { Action } from '../../../packages/shared/index.ts'
 
 import { Avatar, Card } from './art'
 import { AudioDeck, Preview, Volume, Credit } from './audio'
-import { SearchTracks, songs, Tracks, type Library } from './library'
+import { songs, Tracks, type Library } from './library'
 import type { Room } from './live'
 type Move = (a: Action) => void
 type Props = { v: View; act: Move }
@@ -70,7 +71,7 @@ function Lobby({ v, act }: { v: View; act: Move }) {
     </section>
   )
 }
-function Pick({ v, act }: Props) {
+function Pick({ v, act, lib }: Props & { lib: Library }) {
   const [chosen, set] = useState<number[]>([]),
     [fake, mark] = useState<number>()
   const trio = v.settings.mode === 'Two Truths & a Track'
@@ -78,7 +79,7 @@ function Pick({ v, act }: Props) {
   function choose(n: number) {
     if (!trio) {
       set([n])
-      window.scrollTo(0, 0)
+
       return
     }
     if (chosen.includes(n)) {
@@ -86,7 +87,6 @@ function Pick({ v, act }: Props) {
       if (n === fake) mark(undefined)
     } else if (chosen.length < 3) {
       set([...chosen, n])
-      if (chosen.length === 2) window.scrollTo(0, 0)
     }
   }
   const lock = () => {
@@ -94,50 +94,58 @@ function Pick({ v, act }: Props) {
   }
   return (
     <>
-      <h2>{v.challenge || (trio ? 'Two favorites. One fake.' : 'Pick your track')}</h2>
-      <div className="pair selection">
-        <motion.button
-          className="throw"
-          aria-label="Throw selected card"
-          disabled={!valid}
-          drag={valid ? 'y' : false}
-          dragSnapToOrigin
-          onDragEnd={(_, info) => {
-            if (info.offset.y < -40) lock()
-          }}
-          onClick={lock}
-        >
-          <Card id={chosen[0]} />
-        </motion.button>
-        <Card />
-      </div>
-      <div className="labels">
-        <span>Your hand</span>
-        <span>Opponent</span>
-      </div>
-      {trio && (
-        <>
-          <small>Tap three songs, then mark the fake ({chosen.length}/3)</small>
-          <div className="choices">
-            {chosen.map((id) => (
-              <button key={id} aria-pressed={fake === id} onClick={() => mark(id)}>
-                {title(id)}
-              </button>
-            ))}
+      <div className="picker">
+        <h2>{v.challenge || (trio ? 'Two favorites. One fake.' : 'Pick your track')}</h2>
+        <Discovery
+          lib={lib}
+          pass={v.pass}
+          genre={v.settings.mode === 'Genre Wars' ? v.challenge : ''}
+          used={v.history.flatMap((r) => r.cards[v.seat] || [])}
+          chosen={chosen}
+          pick={choose}
+        />
+        <div className="confirm">
+          <div className="pair selection">
+            <motion.button
+              key={chosen[0]}
+              initial={{ y: 12, rotate: -8 }}
+              animate={{ y: 0, rotate: -3 }}
+              className="throw"
+              aria-label="Throw selected card"
+              disabled={!valid}
+              drag={valid ? 'y' : false}
+              dragSnapToOrigin
+              onDragEnd={(_, info) => {
+                if (info.offset.y < -40) lock()
+              }}
+              onClick={lock}
+            >
+              <Card id={chosen[0]} />
+            </motion.button>
+            <Card />
           </div>
-        </>
-      )}
-      <button className="primary" onClick={lock} disabled={!valid}>
-        <ArrowUp />
-        Lock selection
-      </button>
-      <Volume />
-      <SearchTracks
-        genre={v.settings.mode === 'Genre Wars' ? v.challenge : ''}
-        used={v.history.flatMap((r) => r.cards[v.seat] || [])}
-        chosen={chosen}
-        pick={choose}
-      />
+          <div className="pickTitle">
+            <strong>{chosen.length ? title(chosen[0]) : 'Your hand'}</strong>
+            <small>{chosen.length ? trackFor(chosen[0])?.artist : 'Tap a track to select'}</small>
+          </div>
+          {trio && (
+            <>
+              <small>Tap three songs, then mark the fake ({chosen.length}/3)</small>
+              <div className="choices">
+                {chosen.map((id) => (
+                  <button key={id} aria-pressed={fake === id} onClick={() => mark(id)}>
+                    {title(id)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <button className="primary" onClick={lock} disabled={!valid}>
+            <ArrowUp />
+            Lock selection
+          </button>
+        </div>
+      </div>
     </>
   )
 }
@@ -315,7 +323,7 @@ function Results({
     </>
   )
 }
-function Turn({ v, act }: Props) {
+function Turn({ v, act, lib }: Props & { lib: Library }) {
   const [open, set] = useState(!v.pass)
   if (!open)
     return (
@@ -336,7 +344,7 @@ function Turn({ v, act }: Props) {
         <p>Waiting for {v.players[1 - v.seat].name}…</p>
       </section>
     )
-  return v.phase === 'SELECTING' ? <Pick v={v} act={act} /> : <Vote v={v} act={act} />
+  return v.phase === 'SELECTING' ? <Pick v={v} act={act} lib={lib} /> : <Vote v={v} act={act} />
 }
 function Clock({ v, room }: { v: View; room: Room }) {
   const [now, set] = useState(Date.now())
@@ -412,7 +420,7 @@ export function Table({
                 <Card />
               </div>
             ) : phase === 'SELECTING' || phase === 'VOTING' ? (
-              <Turn v={v} act={act} />
+              <Turn v={v} act={act} lib={lib} />
             ) : phase === 'REVEALING' ? (
               <div className="pair flip">
                 {v.cards.flat().map((id, i) => (
