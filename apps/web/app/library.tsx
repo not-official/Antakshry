@@ -1,28 +1,37 @@
-import { trackFor } from './music'
+import { trackFor, songs, introduction, type Tape } from './music'
 import { Bookmark, BookmarkCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Cover } from './art'
 import { Credit, Preview, Volume } from './audio'
-import type { View } from '../../../packages/game-engine/index.ts'
-
-export type Tape = Pick<View, 'match' | 'history' | 'players' | 'scores' | 'settings' | 'seat'>
+export { songs, type Tape } from './music'
 export type Library = { saved: number[]; tapes: Tape[]; save: (id: number) => void }
 export function Tracks({
   ids,
   pick,
   chosen = [],
   library,
+  tape,
 }: {
   ids: number[]
   pick?: (id: number) => void
   chosen?: number[]
   library?: Library
+  tape?: Tape
 }) {
   return (
     <div className="tracks">
       {ids.map((id) => {
         const t = trackFor(id)
-        if (!t) return null
+        if (!t)
+          return (
+            <div key={id} className="track">
+              Unavailable recording
+              {library?.saved.includes(id) && (
+                <button onClick={() => library.save(id)}>Remove</button>
+              )}
+            </div>
+          )
+        const origin = !pick && introduction(id, tape ? [tape] : library?.tapes || [])
         const info = (
           <>
             <strong>{t.title}</strong>
@@ -51,7 +60,7 @@ export function Tracks({
               <div className="info">{info}</div>
             )}
             <Preview id={id} />
-            <Credit id={id} />
+
             {library && (
               <button
                 className="icon"
@@ -61,6 +70,8 @@ export function Tracks({
                 {library.saved.includes(id) ? <BookmarkCheck color="#C8FF3D" /> : <Bookmark />}
               </button>
             )}
+            <Credit id={id} />
+            {origin && <small className="introduced">{origin}</small>}
           </div>
         )
       })}
@@ -68,7 +79,6 @@ export function Tracks({
     </div>
   )
 }
-export const songs = (t: Tape) => [...new Set(t.history.flatMap((r) => r.cards.flat()))]
 export function Collection({ lib }: { lib: Library }) {
   const [tab, set] = useState('Saved')
   return (
@@ -89,7 +99,7 @@ export function Collection({ lib }: { lib: Library }) {
               <summary>
                 {t.players.map((p) => p.name).join(' × ')} · {t.scores.join('–')}
               </summary>
-              <Tracks library={lib} ids={songs(t)} />
+              <Tracks library={lib} tape={t} ids={songs(t)} />
             </details>
           ))
         ) : (

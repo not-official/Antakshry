@@ -319,7 +319,7 @@ function Results({
         </button>
       )}
       <h3>{final ? 'Match mixtape' : 'Round tracks'}</h3>
-      <Tracks ids={final ? songs(v) : [...new Set(last.cards.flat())]} library={lib} />
+      <Tracks tape={v} ids={final ? songs(v) : [...new Set(last.cards.flat())]} library={lib} />
     </>
   )
 }

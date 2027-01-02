@@ -365,3 +365,20 @@ main:has(.picker) .round {
     gap: 3px;
   }
 }
+.introduced {
+  flex: 0 0 100%;
+  color: #c4acff;
+}
+main:has(.picker) .notice {
+  bottom: auto;
+  top: 8px;
+}
+.discovery .track {
+  scroll-margin: 60px 0;
+}
+.discovery .track .credit {
+  padding-left: 0;
+}
+.track .info {
+  overflow: hidden;
+}

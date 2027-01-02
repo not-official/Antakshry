@@ -13,6 +13,7 @@ import {
   KeyRound,
   ArrowUpRight,
 } from 'lucide-react'
+import { references, remember } from './music'
 import { Setup } from './setup'
 import { modes } from '../../../packages/shared/index.ts'
 import type { Player, Settings } from '../../../packages/shared/index.ts'
@@ -47,6 +48,7 @@ export default function App() {
     save: (id: number) => {
       const ids = saved.includes(id) ? saved.filter((i) => i !== id) : [id, ...saved]
       saveIds(ids)
+      localStorage.musicFacts = JSON.stringify(references(ids, tapes))
       localStorage.saved = JSON.stringify(ids)
     },
   }
@@ -60,6 +62,7 @@ export default function App() {
       setPlayer(JSON.parse(localStorage.player))
       go(invite ? 'join' : 'home')
     }
+    remember(JSON.parse(localStorage.musicFacts || '[]'))
     saveIds(JSON.parse(localStorage.saved || '[]'))
     store(JSON.parse(localStorage.tapes || '[]'))
     reduceMotion(localStorage.motion === 'off')
@@ -80,6 +83,7 @@ export default function App() {
     if (tapes.some((t) => t.match === match)) return
     const next = [{ match, history, players, settings, scores, seat }, ...tapes].slice(0, 40)
     store(next)
+    localStorage.musicFacts = JSON.stringify(references(saved, next))
     localStorage.tapes = JSON.stringify(next)
   }, [v, tapes])
   function nav(s: string) {
